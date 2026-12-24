@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wooden Tic Tac Toe</title>
+  <style>
+    /* =========================================
+       ROOT VARIABLES & CLASSIC WOOD PALETTE
+       ========================================= */
+    :root {
+      --bg-walnut: #30251D;
+      --board-oak: #B9895B;
+      --cell-light-oak: #D8B68C;
+      --cell-light-oak-hover: #E2C49D;
+      --text-cream: #F5E6CC;
+      --text-muted: #D9C3A3;
+      --accent-dark-wood: #765034;
+      --accent-darker-wood: #4A311F;
+      --piece-x-dark: #3B2214;
+      --piece-x-mid: #5E3720;
+      --piece-o-dark: #7A2E14;
+      --piece-o-mid: #A84A24;
+      --gold-inlay: #E5B254;
+      --gold-glow: rgba(229, 178, 84, 0.55);
+      --font-serif: Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: var(--font-serif);
+      color: var(--text-cream);
+      background-color: var(--bg-walnut);
+      /* Layered dark walnut wood grain texture */
+      background-image:
+        radial-gradient(ellipse at 50% 25%, rgba(120, 82, 52, 0.25) 0%, rgba(20, 14, 10, 0.65) 100%),
+        repeating-linear-gradient(
+          92deg,
+          rgba(255, 225, 185, 0.02) 0px,
+          rgba(255, 225, 185, 0.02) 2px,
+          transparent 2px,
+          transparent 7px
+        ),
+        repeating-linear-gradient(
+          89deg,
+          rgba(15, 10, 6, 0.22) 0px,
+          rgba(15, 10, 6, 0.22) 4px,
+          transparent 4px,
+          transparent 14px
+        ),
+        linear-gradient(180deg, #3A2C22 0%, #2B2018 50%, #231A13 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Main App Container */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+    }
+
+    /* Screen Transitions */
+    .screen {
+      width: 100%;
+      transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      pointer-events: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      visibility: hidden;
+    }
+
+    .screen.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      position: relative;
+      visibility: visible;
+    }
+
+    /* =========================================
+       WOOD PANEL / FRAME STYLING
+       ========================================= */
+    .wood-panel {
+      background-color: var(--board-oak);
+      /* Natural oak wood grain */
+      background-image:
+        repeating-linear-gradient(
+          2deg,
+          rgba(74, 49, 31, 0.14) 0px,
+          rgba(74, 49, 31, 0.14) 2px,
+          transparent 2px,
+          transparent 9px
+        ),
+        repeating-linear-gradient(
+          -1deg,
+          rgba(255, 232, 198, 0.12) 0px,
+          rgba(255, 232, 198, 0.12) 1px,
+          transparent 1px,
+          transparent 6px
+        ),
+        linear-gradient(145deg, #C79A6D 0%, #B07E4F 55%, #9B6B40 100%);
+      border-radius: 18px;
+      border: 4px solid var(--accent-dark-wood);
+      box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.55),
+        0 6px 14px rgba(0, 0, 0, 0.4),
+        inset 0 2px 3px rgba(255, 235, 205, 0.45),
+        inset 0 -4px 8px rgba(58, 36, 20, 0.45);
+      padding: 24px 20px;
+    }
+
+    /* Title Plaque */
+    .title-plaque {
+      text-align: center;
+      margin-bottom: 22px;
+      padding: 14px 12px;
+      border-radius: 12px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 230, 190, 0.04) 0px,
+          rgba(255, 230, 190, 0.04) 2px,
+          transparent 2px,
+          transparent 8px
+        ),
+        linear-gradient(180deg, #4B3221 0%, #372417 100%);
+      border: 2px solid #2A1A10;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.6),
+        0 2px 0 rgba(255, 235, 205, 0.25);
+    }
+
+    .game-title {
+      font-size: clamp(1.55rem, 6vw, 2.1rem);
+      letter-spacing: 0.08em;
+      color: var(--text-cream);
+      text-shadow:
+        0 2px 0 #23150C,
+        0 4px 10px rgba(0, 0, 0, 0.6);
+      font-weight: bold;
+      line-height: 1.15;
+    }
+
+    .game-subtitle {
+      font-size: 0.85rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-inlay);
+      margin-top: 6px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Menu Sections */
+    .menu-group {
+      margin-bottom: 18px;
+    }
+
+    .menu-label {
+      display: block;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #3A2416;
+      font-weight: bold;
+      margin-bottom: 8px;
+      text-shadow: 0 1px 0 rgba(255, 235, 205, 0.5);
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle-row.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Collapsible Difficulty Area */
+    .difficulty-wrapper {
+      overflow: hidden;
+      max-height: 120px;
+      opacity: 1;
+      transition: max-height 0.35s ease, opacity 0.3s ease, margin 0.35s ease;
+    }
+
+    .difficulty-wrapper.is-hidden {
+      max-height: 0;
+      opacity: 0;
+      margin-bottom: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       TACTILE WOODEN BUTTONS
+       ========================================= */
+    .wood-btn {
+      font-family: var(--font-serif);
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: var(--text-cream);
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 230, 195, 0.04) 0px,
+          rgba(255, 230, 195, 0.04) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(180deg, #8A5E3E 0%, #6B462B 100%);
+      border: 2px solid #452C1B;
+      border-radius: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      box-shadow:
+        0 4px 0 #3A2315,
+        0 6px 12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 235, 205, 0.35);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .wood-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow:
+        0 5px 0 #3A2315,
+        0 8px 16px rgba(0, 0, 0, 0.38),
+        inset 0 1px 2px rgba(255, 235, 205, 0.45);
+    }
+
+    .wood-btn:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 #3A2315,
+        0 2px 5px rgba(0, 0, 0, 0.4),
+        inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Selected Choice Button */
+    .wood-btn.selected {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 230, 195, 0.05) 0px,
+          rgba(255, 230, 195, 0.05) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(180deg, #4E3320 0%, #382214 100%);
+      border-color: var(--gold-inlay);
+      color: var(--gold-inlay);
+      box-shadow:
+        0 2px 0 #26160C,
+        0 0 10px rgba(229, 178, 84, 0.35),
+        inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      transform: translateY(1px);
+    }
+
+    .wood-btn.primary {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 1.12rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 235, 190, 0.06) 0px,
+          rgba(255, 235, 190, 0.06) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(180deg, #5B3B24 0%, #3E2616 100%);
+      border: 2px solid #2A190E;
+      color: #FBE9C6;
+    }
+
+    .wood-btn.small {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    .menu-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* =========================================
+       GAME SCREEN HEADER & SCOREBOARD
+       ========================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .top-bar-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-badge {
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #3A2416;
+      font-weight: bold;
+      background: rgba(245, 230, 204, 0.45);
+      border: 1px solid rgba(74, 49, 31, 0.45);
+      padding: 5px 10px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-card {
+      background:
+        linear-gradient(180deg, #4B3221 0%, #3A2517 100%);
+      border: 2px solid #2A1A10;
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.55),
+        0 1px 0 rgba(255, 235, 205, 0.25);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .score-card.active-turn {
+      border-color: var(--gold-inlay);
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.45),
+        0 0 12px rgba(229, 178, 84, 0.45);
+    }
+
+    .score-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-value {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: var(--text-cream);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Turn / Result Banner */
+    .status-banner {
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      color: #F5E6CC;
+      background: linear-gradient(180deg, #5A3B24 0%, #432B19 100%);
+      border: 2px solid #2E1C10;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.45),
+        0 1px 0 rgba(255, 235, 205, 0.25);
+      transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    .status-banner.win {
+      border-color: var(--gold-inlay);
+      color: #FFE4A1;
+      box-shadow:
+        0 0 14px rgba(229, 178, 84, 0.45),
+        inset 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* =========================================
+       3x3 WOODEN GAME BOARD
+       ========================================= */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(30, 18, 10, 0.22) 0px,
+          rgba(30, 18, 10, 0.22) 2px,
+          transparent 2px,
+          transparent 8px
+        ),
+        linear-gradient(145deg, #5C3C24 0%, #422A19 100%);
+      box-shadow:
+        inset 0 4px 10px rgba(0, 0, 0, 0.65),
+        0 2px 0 rgba(255, 235, 205, 0.3);
+      margin-bottom: 18px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--cell-light-oak);
+      /* Light oak wood grain */
+      background-image:
+        repeating-linear-gradient(
+          3deg,
+          rgba(118, 80, 52, 0.1) 0px,
+          rgba(118, 80, 52, 0.1) 2px,
+          transparent 2px,
+          transparent 8px
+        ),
+        linear-gradient(145deg, #E2C39A 0%, #D3AD7E 55%, #C69B6A 100%);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 244, 224, 0.55),
+        inset 0 -3px 6px rgba(92, 58, 32, 0.35),
+        0 3px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, filter 0.18s ease, box-shadow 0.2s ease, background 0.25s ease;
+      padding: 14%;
+    }
+
+    .cell:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 248, 232, 0.65),
+        inset 0 -3px 6px rgba(92, 58, 32, 0.3),
+        0 6px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .cell:active:not(:disabled) {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    /* Winning Cell Golden Inlay Highlight */
+    .cell.winning {
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(255, 228, 150, 0.65) 0%, rgba(229, 178, 84, 0.25) 65%, rgba(168, 118, 52, 0.35) 100%),
+        linear-gradient(145deg, #EED099 0%, #D8A95B 100%);
+      box-shadow:
+        inset 0 0 0 3px var(--gold-inlay),
+        0 0 18px var(--gold-glow),
+        0 4px 10px rgba(0, 0, 0, 0.4);
+      animation: winPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes winPulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 0 3px var(--gold-inlay),
+          0 0 14px rgba(229, 178, 84, 0.45),
+          0 4px 10px rgba(0, 0, 0, 0.4);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 0 3px #FFE3A0,
+          0 0 24px rgba(245, 200, 100, 0.8),
+          0 4px 12px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    /* Carved Wooden SVG Piece Animation */
+    .piece-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 4px 3px rgba(35, 20, 10, 0.48));
+      animation: woodDrop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes woodDrop {
+      0% {
+        opacity: 0;
+        transform: scale(0.45) rotate(-6deg);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.07) rotate(1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    /* Action Buttons Row */
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Sound Icon Styling */
+    .sound-icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* =========================================
+       LETTER-STYLE HOW TO PLAY MODAL
+       ========================================= */
+    .letter-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 11, 7, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .letter-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .letter-sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background-color: #F4E6C8;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 26px,
+          rgba(118, 80, 52, 0.14) 27px
+        ),
+        linear-gradient(140deg, #F8EDD4 0%, #F0DFBA 60%, #E3C99A 100%);
+      color: #3A2416;
+      border: 2px solid #C8A774;
+      border-radius: 6px;
+      padding: 26px 24px 22px;
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.65),
+        inset 0 0 28px rgba(138, 94, 62, 0.22);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      line-height: 1.62;
+    }
+
+    .letter-backdrop.open .letter-sheet {
+      transform: translateY(0) scale(1);
+    }
+
+    .letter-heading {
+      text-align: center;
+      border-bottom: 1px solid rgba(74, 49, 31, 0.35);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .letter-heading h2 {
+      font-size: 1.45rem;
+      letter-spacing: 0.05em;
+      color: #4A311F;
+    }
+
+    .letter-heading p {
+      font-size: 0.85rem;
+      font-style: italic;
+      color: #6B462B;
+      margin-top: 2px;
+    }
+
+    .letter-sheet p,
+    .letter-sheet li {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    .letter-sheet ul {
+      padding-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    .letter-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(74, 49, 31, 0.28);
+      gap: 12px;
+    }
+
+    .letter-sign {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-style: italic;
+      font-size: 0.9rem;
+      color: #4A311F;
+    }
+
+    .wax-seal {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #B83D32, #7E231B 75%, #4F130E 100%);
+      color: #F5E6CC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-style: normal;
+      font-size: 1.05rem;
+      border: 2px solid #5D1913;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 220, 200, 0.3);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 400px) {
+      .wood-panel {
+        padding: 18px 14px;
+      }
+      .board {
+        gap: 8px;
+        padding: 9px;
+      }
+      .toggle-row.three-col .wood-btn {
+        font-size: 0.82rem;
+        padding: 10px 6px;
+      }
+      .letter-sheet {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =========================================
+         MAIN MENU SCREEN
+         ========================================= -->
+    <section id="menuScreen" class="screen active" aria-label="Main Menu">
+      <div class="wood-panel">
+        <div class="title-plaque">
+          <h1 class="game-title">TIC TAC TOE</h1>
+          <div class="game-subtitle">Handcrafted Edition</div>
+        </div>
+
+        <div class="menu-group">
+          <span class="menu-label">Game Mode</span>
+          <div class="toggle-row">
+            <button id="modePvPBtn" class="wood-btn selected" type="button">Player vs Player</button>
+            <button id="modeAiBtn" class="wood-btn" type="button">Player vs Computer</button>
+          </div>
+        </div>
+
+        <div id="difficultyWrapper" class="menu-group difficulty-wrapper is-hidden">
+          <span class="menu-label">Computer Difficulty</span>
+          <div class="toggle-row three-col">
+            <button class="wood-btn diff-btn" data-diff="easy" type="button">Easy</button>
+            <button class="wood-btn diff-btn" data-diff="medium" type="button">Medium</button>
+            <button class="wood-btn diff-btn selected" data-diff="impossible" type="button">Impossible</button>
+          </div>
+        </div>
+
+        <button id="startGameBtn" class="wood-btn primary" type="button">Start Game</button>
+
+        <div class="menu-footer">
+          <button id="menuHowToBtn" class="wood-btn small" type="button">How to Play</button>
+          <button id="menuSoundBtn" class="wood-btn small" type="button" aria-pressed="true">
+            <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+            <span class="sound-label">Sound: ON</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================
+         GAME SCREEN
+         ========================================= -->
+    <section id="gameScreen" class="screen hidden" aria-label="Game Board">
+      <div class="wood-panel">
+        <div class="top-bar">
+          <button id="backMenuBtn" class="wood-btn small" type="button">&larr; Menu</button>
+          <span id="modeBadge" class="mode-badge">Player vs Player</span>
+          <div class="top-bar-right">
+            <button id="gameHowToBtn" class="wood-btn small" type="button">How to Play</button>
+            <button id="gameSoundBtn" class="wood-btn small" type="button" aria-pressed="true">
+              <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+              </svg>
+              <span class="sound-label">ON</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="scoreboard">
+          <div id="cardX" class="score-card active-turn">
+            <div id="labelX" class="score-label">Player X</div>
+            <div id="scoreX" class="score-value">0</div>
+          </div>
+          <div id="cardDraw" class="score-card">
+            <div class="score-label">Draws</div>
+            <div id="scoreDraw" class="score-value">0</div>
+          </div>
+          <div id="cardO" class="score-card">
+            <div id="labelO" class="score-label">Player O</div>
+            <div id="scoreO" class="score-value">0</div>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+          Player X's Turn
+        </div>
+
+        <div id="board" class="board" role="grid" aria-label="Tic Tac Toe Board"></div>
+
+        <div class="actions-row">
+          <button id="restartRoundBtn" class="wood-btn" type="button">Restart Round</button>
+          <button id="resetScoresBtn" class="wood-btn" type="button">Reset Scores</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================
+       HOW TO PLAY LETTER MODAL
+       ========================================= -->
+  <div id="howToModal" class="letter-backdrop" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+    <div class="letter-sheet">
+      <div class="letter-heading">
+        <h2 id="letterTitle">How to Play</h2>
+        <p>Notes from the Workshop</p>
+      </div>
+
+      <p>Dear Player,</p>
+      <p>
+        Align three carved wooden pieces in a row—horizontally, vertically, or diagonally—to claim the round.
+      </p>
+      <ul>
+        <li><strong>Player vs Player:</strong> Alternate turns placing <strong>X</strong> and <strong>O</strong> on the oak board.</li>
+        <li><strong>Player vs Computer:</strong> You play as <strong>X</strong> against the AI:
+          <br />&bull; <em>Easy</em> chooses open squares at random.
+          <br />&bull; <em>Medium</em> takes wins, blocks threats, and claims the center.
+          <br />&bull; <em>Impossible</em> uses Minimax and cannot be beaten.
+        </li>
+        <li><strong>Round &amp; Score Controls:</strong> Use <em>Restart Round</em> to clear the board, or <em>Reset Scores</em> to zero the tally.</li>
+      </ul>
+      <p>Your scoreboard, sound setting, and chosen difficulty are saved automatically in your browser.</p>
+
+      <div class="letter-footer">
+        <div class="letter-sign">
+          <div class="wax-seal" aria-hidden="true">W</div>
+          <div>Warm regards,<br />The Woodworker</div>
+        </div>
+        <button id="closeHowToBtn" class="wood-btn small" type="button">Close Letter</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'wooden_tic_tac_toe_v1';
+      const WIN_LINES = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+      ];
+
+      // Carved wooden SVG pieces
+      const SVG_PIECES = {
+        X: `
+          <svg class="piece-svg" viewBox="0 0 100 100" aria-label="X">
+            <defs>
+              <linearGradient id="xGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6B4026" />
+                <stop offset="55%" stop-color="#4A2B18" />
+                <stop offset="100%" stop-color="#2E190C" />
+              </linearGradient>
+            </defs>
+            <path d="M22 22 L78 78 M78 22 L22 78"
+              stroke="url(#xGrad)" stroke-width="18" stroke-linecap="round" />
+            <path d="M22 22 L78 78 M78 22 L22 78"
+              stroke="rgba(255, 224, 180, 0.22)" stroke-width="3" stroke-linecap="round" />
+          </svg>`,
+        O: `
+          <svg class="piece-svg" viewBox="0 0 100 100" aria-label="O">
+            <defs>
+              <linearGradient id="oGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#B8562B" />
+                <stop offset="55%" stop-color="#8A3817" />
+                <stop offset="100%" stop-color="#5B220B" />
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="29" fill="none" stroke="url(#oGrad)" stroke-width="16" />
+            <circle cx="50" cy="50" r="29" fill="none" stroke="rgba(255, 228, 185, 0.24)" stroke-width="3" />
+          </svg>`
+      };
+
+      const state = {
+        board: Array(9).fill(null),
+        currentPlayer: 'X',
+        mode: 'pvp', // 'pvp' | 'ai'
+        difficulty: 'impossible', // 'easy' | 'medium' | 'impossible'
+        gameOver: false,
+        aiThinking: false,
+        soundOn: true,
+        scores: { X: 0, O: 0, draws: 0 }
+      };
+
+      let audioCtx = null;
+      let aiTimer = null;
+
+      function getAudioContext() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      // Hard dry wood knock (knuckle/mallet strike on hardwood)
+      function playHardWoodKnock(strength = 'normal') {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const pitchScale = strength === 'heavy' ? 0.86 : strength === 'light' ? 1.12 : 1.0;
+        const gainScale = strength === 'heavy' ? 1.25 : 1.0;
+
+        // 1. Sharp dry impact transient (filtered noise burst)
+        const noiseLen = Math.floor(ctx.sampleRate * 0.022);
+        const noiseBuffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+        const noiseData = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+          noiseData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / noiseLen, 2.4);
+        }
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = noiseBuffer;
+
+        const bpFilter = ctx.createBiquadFilter();
+        bpFilter.type = 'bandpass';
+        bpFilter.frequency.setValueAtTime(1650 * pitchScale, now);
+        bpFilter.Q.setValueAtTime(4.2, now);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.55 * gainScale, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+
+        noiseSrc.connect(bpFilter);
+        bpFilter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noiseSrc.start(now);
+
+        // 2. Dense hardwood body thud (fast downward pitch snap)
+        const bodyOsc = ctx.createOscillator();
+        bodyOsc.type = 'triangle';
+        bodyOsc.frequency.setValueAtTime(340 * pitchScale, now);
+        bodyOsc.frequency.exponentialRampToValueAtTime(92 * pitchScale, now + 0.048);
+
+        const bodyGain = ctx.createGain();
+        bodyGain.gain.setValueAtTime(0.001, now);
+        bodyGain.gain.linearRampToValueAtTime(0.45 * gainScale, now + 0.002);
+        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+        bodyOsc.connect(bodyGain);
+        bodyGain.connect(ctx.destination);
+        bodyOsc.start(now);
+        bodyOsc.stop(now + 0.06);
+
+        // 3. Secondary woody ring mode
+        const ringOsc = ctx.createOscillator();
+        ringOsc.type = 'sine';
+        ringOsc.frequency.setValueAtTime(620 * pitchScale, now);
+        ringOsc.frequency.exponentialRampToValueAtTime(280 * pitchScale, now + 0.032);
+
+        const ringGain = ctx.createGain();
+        ringGain.gain.setValueAtTime(0.18 * gainScale, now);
+        ringGain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+
+        ringOsc.connect(ringGain);
+        ringGain.connect(ctx.destination);
+        ringOsc.start(now);
+        ringOsc.stop(now + 0.04);
+      }
+
+      // DOM Elements
+      const menuScreen = document.getElementById('menuScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const modePvPBtn = document.getElementById('modePvPBtn');
+      const modeAiBtn = document.getElementById('modeAiBtn');
+      const difficultyWrapper = document.getElementById('difficultyWrapper');
+      const diffButtons = Array.from(document.querySelectorAll('.diff-btn'));
+      const startGameBtn = document.getElementById('startGameBtn');
+      const backMenuBtn = document.getElementById('backMenuBtn');
+      const modeBadge = document.getElementById('modeBadge');
+      const boardEl = document.getElementById('board');
+      const statusBanner = document.getElementById('statusBanner');
+      const restartRoundBtn = document.getElementById('restartRoundBtn');
+      const resetScoresBtn = document.getElementById('resetScoresBtn');
+      const menuSoundBtn = document.getElementById('menuSoundBtn');
+      const gameSoundBtn = document.getElementById('gameSoundBtn');
+      const menuHowToBtn = document.getElementById('menuHowToBtn');
+      const gameHowToBtn = document.getElementById('gameHowToBtn');
+      const howToModal = document.getElementById('howToModal');
+      const closeHowToBtn = document.getElementById('closeHowToBtn');
+      const labelXEl = document.getElementById('labelX');
+      const labelOEl = document.getElementById('labelO');
+      const scoreXEl = document.getElementById('scoreX');
+      const scoreOEl = document.getElementById('scoreO');
+      const scoreDrawEl = document.getElementById('scoreDraw');
+      const cardXEl = document.getElementById('cardX');
+      const cardOEl = document.getElementById('cardO');
+      const cardDrawEl = document.getElementById('cardDraw');
+
+      function loadStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed.scores) {
+            state.scores.X = Number(parsed.scores.X) || 0;
+            state.scores.O = Number(parsed.scores.O) || 0;
+            state.scores.draws = Number(parsed.scores.draws) || 0;
+          }
+          if (typeof parsed.soundOn === 'boolean') {
+            state.soundOn = parsed.soundOn;
+          }
+          if (['easy', 'medium', 'impossible'].includes(parsed.difficulty)) {
+            state.difficulty = parsed.difficulty;
+          }
+          if (['pvp', 'ai'].includes(parsed.mode)) {
+            state.mode = parsed.mode;
+          }
+        } catch (_) {
+          // Ignore invalid localStorage data
+        }
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            scores: state.scores,
+            soundOn: state.soundOn,
+            difficulty: state.difficulty,
+            mode: state.mode
+          }));
+        } catch (_) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function syncMenuControls() {
+        modePvPBtn.classList.toggle('selected', state.mode === 'pvp');
+        modeAiBtn.classList.toggle('selected', state.mode === 'ai');
+        difficultyWrapper.classList.toggle('is-hidden', state.mode !== 'ai');
+
+        diffButtons.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.diff === state.difficulty);
+        });
+
+        syncSoundButtons();
+      }
+
+      function syncSoundButtons() {
+        const pressed = String(state.soundOn);
+        menuSoundBtn.setAttribute('aria-pressed', pressed);
+        gameSoundBtn.setAttribute('aria-pressed', pressed);
+        menuSoundBtn.querySelector('.sound-label').textContent = state.soundOn ? 'Sound: ON' : 'Sound: OFF';
+        gameSoundBtn.querySelector('.sound-label').textContent = state.soundOn ? 'ON' : 'OFF';
+      }
+
+      function switchScreen(target) {
+        if (target === 'game') {
+          menuScreen.classList.remove('active');
+          menuScreen.classList.add('hidden');
+          gameScreen.classList.remove('hidden');
+          gameScreen.classList.add('active');
+        } else {
+          clearTimeout(aiTimer);
+          state.aiThinking = false;
+          gameScreen.classList.remove('active');
+          gameScreen.classList.add('hidden');
+          menuScreen.classList.remove('hidden');
+          menuScreen.classList.add('active');
+        }
+      }
+
+      function buildBoardCells() {
+        boardEl.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cell';
+          btn.dataset.index = String(i);
+          btn.setAttribute('role', 'gridcell');
+          btn.setAttribute('aria-label', `Row ${Math.floor(i / 3) + 1}, Column ${(i % 3) + 1}`);
+          btn.addEventListener('click', () => handleCellClick(i));
+          boardEl.appendChild(btn);
+        }
+      }
+
+      function evaluateBoard(board) {
+        for (const line of WIN_LINES) {
+          const [a, b, c] = line;
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+            return { winner: board[a], line };
+          }
+        }
+        if (board.every(Boolean)) {
+          return { winner: 'draw', line: [] };
+        }
+        return null;
+      }
+
+      function getEmptyCells(board) {
+        const empty = [];
+        for (let i = 0; i < board.length; i++) {
+          if (!board[i]) empty.push(i);
+        }
+        return empty;
+      }
+
+      function minimax(board, depth, isMaximizing) {
+        const outcome = evaluateBoard(board);
+        if (outcome) {
+          if (outcome.winner === 'O') return 10 - depth;
+          if (outcome.winner === 'X') return depth - 10;
+          return 0;
+        }
+
+        const empty = getEmptyCells(board);
+        if (isMaximizing) {
+          let best = -Infinity;
+          for (const idx of empty) {
+            board[idx] = 'O';
+            best = Math.max(best, minimax(board, depth + 1, false));
+            board[idx] = null;
+          }
+          return best;
+        } else {
+          let best = Infinity;
+          for (const idx of empty) {
+            board[idx] = 'X';
+            best = Math.min(best, minimax(board, depth + 1, true));
+            board[idx] = null;
+          }
+          return best;
+        }
+      }
+
+      function computeAiMove() {
+        const empty = getEmptyCells(state.board);
+        if (empty.length === 0) return -1;
+
+        if (state.difficulty === 'easy') {
+          return empty[Math.floor(Math.random() * empty.length)];
+        }
+
+        if (state.difficulty === 'medium') {
+          // Win if possible
+          for (const idx of empty) {
+            state.board[idx] = 'O';
+            if (evaluateBoard(state.board)?.winner === 'O') {
+              state.board[idx] = null;
+              return idx;
+            }
+            state.board[idx] = null;
+          }
+          // Block X if needed
+          for (const idx of empty) {
+            state.board[idx] = 'X';
+            if (evaluateBoard(state.board)?.winner === 'X') {
+              state.board[idx] = null;
+              return idx;
+            }
+            state.board[idx] = null;
+          }
+          if (!state.board[4]) return 4;
+          return empty[Math.floor(Math.random() * empty.length)];
+        }
+
+        // Impossible: Minimax
+        let bestScore = -Infinity;
+        let bestMove = empty[0];
+        for (const idx of empty) {
+          state.board[idx] = 'O';
+          const score = minimax(state.board, 0, false);
+          state.board[idx] = null;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = idx;
+          }
+        }
+        return bestMove;
+      }
+
+      function updateScoreboardUI() {
+        labelXEl.textContent = 'Player X';
+        labelOEl.textContent = state.mode === 'ai' ? `AI (${state.difficulty[0].toUpperCase()})` : 'Player O';
+        scoreXEl.textContent = String(state.scores.X);
+        scoreOEl.textContent = String(state.scores.O);
+        scoreDrawEl.textContent = String(state.scores.draws);
+
+        cardXEl.classList.toggle('active-turn', !state.gameOver && state.currentPlayer === 'X');
+        cardOEl.classList.toggle('active-turn', !state.gameOver && state.currentPlayer === 'O');
+        cardDrawEl.classList.remove('active-turn');
+      }
+
+      function renderBoard(winLine = []) {
+        const cells = boardEl.querySelectorAll('.cell');
+        cells.forEach((cell, i) => {
+          const val = state.board[i];
+          const isWinCell = winLine.includes(i);
+          cell.classList.toggle('winning', isWinCell);
+          cell.disabled = Boolean(val) || state.gameOver || state.aiThinking;
+
+          const existingPiece = cell.querySelector('.piece-svg');
+          if (val && !existingPiece) {
+            cell.innerHTML = SVG_PIECES[val];
+          } else if (!val && existingPiece) {
+            cell.innerHTML = '';
+          }
+        });
+      }
+
+      function setStatus(text, isWin = false) {
+        statusBanner.textContent = text;
+        statusBanner.classList.toggle('win', isWin);
+      }
+
+      function applyMove(index, player) {
+        state.board[index] = player;
+        playHardWoodKnock('heavy');
+
+        const outcome = evaluateBoard(state.board);
+        if (outcome) {
+          state.gameOver = true;
+          state.aiThinking = false;
+          if (outcome.winner === 'draw') {
+            state.scores.draws += 1;
+            setStatus("It's a Draw!", false);
+          } else {
+            state.scores[outcome.winner] += 1;
+            const winnerLabel = outcome.winner === 'O' && state.mode === 'ai'
+              ? 'Computer Wins!'
+              : `Player ${outcome.winner} Wins!`;
+            setStatus(winnerLabel, true);
+          }
+          saveStorage();
+          updateScoreboardUI();
+          renderBoard(outcome.line);
+          return;
+        }
+
+        state.currentPlayer = player === 'X' ? 'O' : 'X';
+        if (state.mode === 'ai' && state.currentPlayer === 'O') {
+          state.aiThinking = true;
+          setStatus('Computer is thinking...', false);
+          updateScoreboardUI();
+          renderBoard();
+
+          aiTimer = setTimeout(() => {
+            const aiIdx = computeAiMove();
+            state.aiThinking = false;
+            if (aiIdx !== -1 && !state.gameOver) {
+              applyMove(aiIdx, 'O');
+            }
+          }, 340);
+        } else {
+          setStatus(`Player ${state.currentPlayer}'s Turn`, false);
+          updateScoreboardUI();
+          renderBoard();
+        }
+      }
+
+      function handleCellClick(index) {
+        if (state.gameOver || state.aiThinking || state.board[index]) return;
+        if (state.mode === 'ai' && state.currentPlayer === 'O') return;
+        applyMove(index, state.currentPlayer);
+      }
+
+      function startNewRound() {
+        clearTimeout(aiTimer);
+        state.board = Array(9).fill(null);
+        state.currentPlayer = 'X';
+        state.gameOver = false;
+        state.aiThinking = false;
+        setStatus("Player X's Turn", false);
+        updateScoreboardUI();
+        renderBoard();
+      }
+
+      function openGame() {
+        modeBadge.textContent = state.mode === 'ai'
+          ? `vs Computer (${state.difficulty})`
+          : 'Player vs Player';
+        startNewRound();
+        switchScreen('game');
+      }
+
+      function toggleSound() {
+        state.soundOn = !state.soundOn;
+        saveStorage();
+        syncSoundButtons();
+        if (state.soundOn) {
+          playHardWoodKnock('normal');
+        }
+      }
+
+      function openHowToModal() {
+        playHardWoodKnock('normal');
+        howToModal.classList.add('open');
+      }
+
+      function closeHowToModal() {
+        playHardWoodKnock('normal');
+        howToModal.classList.remove('open');
+      }
+
+      // Event Listeners
+      modePvPBtn.addEventListener('click', () => {
+        playHardWoodKnock('normal');
+        state.mode = 'pvp';
+        saveStorage();
+        syncMenuControls();
+      });
+
+      modeAiBtn.addEventListener('click', () => {
+        playHardWoodKnock('normal');
+        state.mode = 'ai';
+        saveStorage();
+        syncMenuControls();
+      });
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playHardWoodKnock('normal');
+          state.difficulty = btn.dataset.diff;
+          saveStorage();
+          syncMenuControls();
+        });
+      });
+
+      startGameBtn.addEventListener('click', () => {
+        playHardWoodKnock('heavy');
+        openGame();
+      });
+
+      backMenuBtn.addEventListener('click', () => {
+        playHardWoodKnock('normal');
+        switchScreen('menu');
+      });
+
+      restartRoundBtn.addEventListener('click', () => {
+        playHardWoodKnock('normal');
+        startNewRound();
+      });
+
+      resetScoresBtn.addEventListener('click', () => {
+        playHardWoodKnock('normal');
+        state.scores = { X: 0, O: 0, draws: 0 };
+        saveStorage();
+        startNewRound();
+      });
+
+      menuSoundBtn.addEventListener('click', toggleSound);
+      gameSoundBtn.addEventListener('click', toggleSound);
+      menuHowToBtn.addEventListener('click', openHowToModal);
+      gameHowToBtn.addEventListener('click', openHowToModal);
+      closeHowToBtn.addEventListener('click', closeHowToModal);
+
+      howToModal.addEventListener('click', (e) => {
+        if (e.target === howToModal) closeHowToModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && howToModal.classList.contains('open')) {
+          closeHowToModal();
+        }
+      });
+
+      // Boot
+      loadStorage();
+      syncMenuControls();
+      buildBoardCells();
+      updateScoreboardUI();
+      renderBoard();
+    })();
+  </script>
+</body>
+</html>
