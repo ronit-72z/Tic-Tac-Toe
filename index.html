@@ -672,6 +672,50 @@
       flex-shrink: 0;
     }
 
+    /* Mobile layout: keep the header on one line and hide sound controls */
+    @media (max-width: 480px) {
+      .top-bar {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5px;
+      }
+
+      .top-bar > .wood-btn {
+        flex: 0 0 auto;
+        padding: 7px 8px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+      }
+
+      .mode-badge {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 5px 6px;
+        font-size: 0.62rem;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+
+      .top-bar-right {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 0;
+      }
+
+      /* Keep sound control on the main menu, but not on the game screen */
+      #gameSoundBtn {
+        display: none;
+      }
+
+      .top-bar-right .wood-btn {
+        padding: 7px 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+      }
+    }
+
     @media (max-width: 400px) {
       .wood-panel {
         padding: 18px 14px;
